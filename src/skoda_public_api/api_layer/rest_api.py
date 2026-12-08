@@ -89,7 +89,7 @@ class GetEndpointResult(Generic[T]):
 class PostEndpointResult:
     """Wrapper for the result of a POST request to an endpoint, containing the URL, status code, and headers."""
 
-    def __init__(self, url: str, status: int, headers: dict) -> None:
+    def __init__(self, url: str, status: int, headers: dict[str, Any]) -> None:
         self.url = url
         self.status = status
         self.headers = headers  # Užitečné např. pro sledování RateLimit-Remaining nebo X-API-Key-Expires-At
@@ -179,7 +179,7 @@ class SkodaRestAPI:
         # TODO will be exteded with methods for authorization, token management, and other endpoints as needed.
 
     async def _make_command_request(
-        self, method: str, url: str, json_data: dict | None = None
+        self, method: str, url: str, json_data: dict[str, Any] | None = None
     ) -> tuple[int, dict[str, Any]]:
         """Helper method to make POST or PUT requests to the Škoda API returning the status code and headers."""
         full_url = f"{self._base_url}{url}"
@@ -210,7 +210,7 @@ class SkodaRestAPI:
             ) from err
 
     async def _make_get_request(
-        self, url: str, params: dict | None = None
+        self, url: str, params: dict[str, str] | None = None
     ) -> tuple[Any, dict[str, Any]]:
         """Helper method to make GET requests to the Škoda API returning JSON and headers."""
         full_url = f"{self._base_url}{url}"

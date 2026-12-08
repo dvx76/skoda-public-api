@@ -36,6 +36,9 @@ dependencies = [
 [project.scripts]
 skodactl = "skoda_public_api.cli:cli"
 
+[tool.setuptools.package-data]
+skoda_public_api = ["py.typed"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src/skoda_public_api"]
 
@@ -55,6 +58,9 @@ dev = [
     "aresponses>=3.0.0",
     "prek>=0.3.0",
     "ruff==0.17.3",
+    "mypy>=2.4.1",
+    "types-pyyaml>=6.0.12.20261206",
+    "types-pygments>=2.21.0.20261122",
 ]
 
 [tool.ruff]
@@ -77,3 +83,14 @@ ignore = [
 known-first-party = ["skoda_public_api"]
 combine-as-imports = true
 force-sort-within-sections = true
+
+[tool.mypy]
+files = ["src"]
+mypy_path = "src"
+explicit_package_bases = true
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["coloredlogs"]
+ignore_missing_imports = true

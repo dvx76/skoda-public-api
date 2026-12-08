@@ -205,7 +205,7 @@ class OpenAPIClient:
         """Stops the charging process for the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.stop_charging(vin))
 
-    async def connect(self):
+    async def connect(self) -> None:
         """TODO: Implementation of connect mechanism."""
         pass
 

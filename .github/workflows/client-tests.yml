@@ -42,3 +42,6 @@ jobs:
 
     - name: Run pytest
       run: uv run --locked pytest tests/ci_cd_tests/
+
+    - name: Type-check with mypy
+      run: uv run --locked mypy

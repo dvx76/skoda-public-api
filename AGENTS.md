@@ -10,6 +10,7 @@ Instructions for AI coding agents (Claude Code, GitHub Copilot, Codex, ...) work
   uv run prek install
   ```
 - Run tests with `uv run pytest tests/ci_cd_tests/`.
+- Type-check with `uv run mypy` (strict, configured in `pyproject.toml`). CI runs it and fails on any error.
 - After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. CI installs with `uv sync --locked` and fails when the lockfile is out of date.
 - After finishing a code session, run `uv run prek run --all-files` to check for linting and formatting issues. CI runs the same checks and fails on any of them.
 

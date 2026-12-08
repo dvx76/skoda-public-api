@@ -30,7 +30,7 @@ class Format(StrEnum):
     YAML = "yaml"
 
 
-class StrEnumChoice(click.Choice):
+class StrEnumChoice(click.Choice[Enum]):
     """Choice that maps enum values (not names) from the command line to enum members."""
 
     def normalize_choice(self, choice: object, ctx: Context | None) -> str:
@@ -41,7 +41,7 @@ class StrEnumChoice(click.Choice):
 
 async def handle_request(
     ctx: Context,
-    func: Callable[..., Awaitable],
+    func: Callable[..., Awaitable[Any]],
     *args: Any,
 ) -> None:
     """Handle API requests and perform error handling."""
