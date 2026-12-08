@@ -4,7 +4,7 @@ import aiohttp
 import pytest
 
 from skoda_public_api.api_layer.const import TEST_BASE_URL
-from skoda_public_api.api_layer.exceptions import OpenApiRateLimitError
+from skoda_public_api.api_layer.exceptions import OpenApiError, OpenApiRateLimitError
 from skoda_public_api.api_layer.open_api_client import OpenAPIClient
 from skoda_public_api.models.charging_profiles import ChargingProfile
 from skoda_public_api.models.enums import ChargeMode
@@ -84,22 +84,30 @@ async def test_command_keeps_rate_limit_headers(
 
 
 @pytest.mark.asyncio
-async def test_failed_command_keeps_previous_headers(aresponses) -> None:
-    """A failed command leaves ``last_headers`` alone; its headers are on the error."""
+async def test_failed_command_replaces_headers(aresponses) -> None:
+    """An error response updates the client's rate limit info like a success does.
+
+    A request that got no response has no headers to report, so the client
+    keeps the previous ones.
+    """
+    path = f"/api/v1/vehicles/{VIN}/charging/start"
     aresponses.add(
-        TEST_HOST,
-        f"/api/v1/vehicles/{VIN}/charging/start",
-        "POST",
-        aresponses.Response(status=202, headers=QUOTA_HEADERS),
+        TEST_HOST, path, "POST", aresponses.Response(status=202, headers=QUOTA_HEADERS)
     )
     aresponses.add(
         TEST_HOST,
-        f"/api/v1/vehicles/{VIN}/charging/start",
+        path,
         "POST",
         aresponses.Response(
-            status=429, headers={**QUOTA_HEADERS, "RateLimit-Remaining": "0"}
+            status=429,
+            headers={
+                **QUOTA_HEADERS,
+                "RateLimit-Remaining": "0",
+                "RateLimit-Reset": "soon",
+            },
         ),
     )
+    aresponses.add(TEST_HOST, path, "POST", aresponses.RawResponse(b"not http\r\n"))
 
     async with aiohttp.ClientSession() as session:
         client = _client(session)
@@ -107,5 +115,13 @@ async def test_failed_command_keeps_previous_headers(aresponses) -> None:
         with pytest.raises(OpenApiRateLimitError) as exc_info:
             await client.start_charging(VIN)
 
-    assert exc_info.value.rate_limit_remaining == 0
-    assert client.rate_limit_remaining == 11
+        assert exc_info.value.rate_limit_remaining == 0
+        assert client.rate_limit_remaining == 0
+        # A malformed value reads as unknown, as it does on the error.
+        assert client.rate_limit_reset is None
+
+        with pytest.raises(OpenApiError) as no_response:
+            await client.start_charging(VIN)
+
+    assert not no_response.value.headers
+    assert client.rate_limit_remaining == 0

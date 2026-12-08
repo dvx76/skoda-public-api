@@ -1,5 +1,5 @@
 from collections.abc import Awaitable
-from typing import Any
+from typing import Any, TypeVar
 
 from aiohttp import ClientSession
 
@@ -23,7 +23,10 @@ from ..models.parking_position import ParkingPosition
 from ..models.vehicle import Odometer, VehicleResponse
 from ..models.vehicle_status import VehicleStatus
 from .const import BETA_URL
-from .rest_api import CommandEndpointResult, SkodaRestAPI
+from .exceptions import OpenApiError, _header_int_value
+from .rest_api import CommandEndpointResult, GetEndpointResult, SkodaRestAPI
+
+_R = TypeVar("_R", bound=GetEndpointResult[Any] | CommandEndpointResult)
 
 
 class OpenAPIClient:
@@ -45,81 +48,70 @@ class OpenAPIClient:
     @property
     def rate_limit_remaining(self) -> int | None:
         """Return remaining requests quota."""
-        val = self.last_headers.get("ratelimit-remaining")
-        return int(val) if val is not None else None
+        return _header_int_value(self.last_headers, "ratelimit-remaining")
 
     @property
     def rate_limit_reset(self) -> int | None:
         """Return the time when the rate limit will be reset."""
-        val = self.last_headers.get("ratelimit-reset")
-        return int(val) if val is not None else None
+        return _header_int_value(self.last_headers, "ratelimit-reset")
 
     async def get_vehicle(
         self, vin: str, include: list[str] | None = None
     ) -> VehicleResponse:
         """Get the actual vehicle data and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_vehicle(vin, include=include)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (
+            await self._request(self.rest_api.get_vehicle(vin, include=include))
+        ).result
 
     async def get_vehicle_status(self, vin: str) -> VehicleStatus | None:
-        endpoint_result = await self.rest_api.get_vehicle_status(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_vehicle_status(vin))).result
 
     async def get_air_conditioning(self, vin: str) -> AirConditioning | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_air_conditioning(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_air_conditioning(vin))).result
 
     async def get_parking_positions(self, vin: str) -> ParkingPosition | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_parking_positions(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_parking_positions(vin))).result
 
     async def get_auxiliary_heating(self, vin: str) -> AuxiliaryHeating | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_auxiliary_heating(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_auxiliary_heating(vin))).result
 
     async def get_odometer(self, vin: str) -> Odometer | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_odometer(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_odometer(vin))).result
 
     async def get_charging(self, vin: str) -> Charging | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_charging(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_charging(vin))).result
 
     async def get_active_ventilation(self, vin: str) -> ActiveVentilation | None:
         """Get the actual active ventilation and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_active_ventilation(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_active_ventilation(vin))).result
 
     async def get_fuel_status(self, vin: str) -> FuelStatus | None:
         """Get the actual fuel status and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_fuel_status(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_fuel_status(vin))).result
 
     async def get_charging_profiles(self, vin: str) -> ChargingProfiles | None:
         """Get the actual charging profiles and return the parsed Pydantic model."""
-        endpoint_result = await self.rest_api.get_charging_profiles(vin)
-        self.last_headers = endpoint_result.headers
-        return endpoint_result.result
+        return (await self._request(self.rest_api.get_charging_profiles(vin))).result
 
-    async def _send_command(
-        self, command: Awaitable[CommandEndpointResult]
-    ) -> CommandEndpointResult:
-        """Send a command and keep its response headers, like the GET methods do."""
-        result = await command
+    async def _request(self, call: Awaitable[_R]) -> _R:
+        """Await an API call and keep the headers of whatever response it got.
+
+        An error response replaces ``last_headers`` too, so a 429 shows the
+        exhausted quota. An error that never got a response (a timeout or a
+        connection error) has no headers and leaves the previous ones in place:
+        they are still the newest quota information there is.
+        """
+        try:
+            result = await call
+        except OpenApiError as err:
+            if err.headers:
+                self.last_headers = dict(err.headers)
+            raise
         self.last_headers = result.headers
         return result
 
@@ -145,13 +137,11 @@ class OpenAPIClient:
             target_temperature=temp_obj,
             air_conditioning_without_external_power=without_external_power,
         )
-        return await self._send_command(
-            self.rest_api.start_air_conditioning(vin, config)
-        )
+        return await self._request(self.rest_api.start_air_conditioning(vin, config))
 
     async def stop_air_conditioning(self, vin: str) -> CommandEndpointResult:
         """Stops the air_conditioning of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
-        return await self._send_command(self.rest_api.stop_air_conditioning(vin))
+        return await self._request(self.rest_api.stop_air_conditioning(vin))
 
     async def start_auxiliary_heating(
         self,
@@ -181,29 +171,27 @@ class OpenAPIClient:
             start_mode=start_mode,
             target_temperature=temp_obj,
         )
-        return await self._send_command(
-            self.rest_api.start_auxiliary_heating(vin, config)
-        )
+        return await self._request(self.rest_api.start_auxiliary_heating(vin, config))
 
     async def stop_auxiliary_heating(self, vin: str) -> CommandEndpointResult:
         """Stops the auxiliary_heating of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
-        return await self._send_command(self.rest_api.stop_auxiliary_heating(vin))
+        return await self._request(self.rest_api.stop_auxiliary_heating(vin))
 
     async def start_active_ventilation(self, vin: str) -> CommandEndpointResult:
         """Starts the active_ventilation for the vehicle with the given VIN."""
-        return await self._send_command(self.rest_api.start_active_ventilation(vin))
+        return await self._request(self.rest_api.start_active_ventilation(vin))
 
     async def stop_active_ventilation(self, vin: str) -> CommandEndpointResult:
         """Stops the active_ventilation of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
-        return await self._send_command(self.rest_api.stop_active_ventilation(vin))
+        return await self._request(self.rest_api.stop_active_ventilation(vin))
 
     async def start_charging(self, vin: str) -> CommandEndpointResult:
         """Starts the charging process for the vehicle with the given VIN."""
-        return await self._send_command(self.rest_api.start_charging(vin))
+        return await self._request(self.rest_api.start_charging(vin))
 
     async def stop_charging(self, vin: str) -> CommandEndpointResult:
         """Stops the charging process for the vehicle with the given VIN."""
-        return await self._send_command(self.rest_api.stop_charging(vin))
+        return await self._request(self.rest_api.stop_charging(vin))
 
     async def set_charge_limit(self, vin: str, limit: int) -> CommandEndpointResult:
         """Sets the maximum charging limit in percent for the vehicle with the given VIN.
@@ -211,7 +199,7 @@ class OpenAPIClient:
         Vehicles typically accept values between 50 and 100 in steps of 10.
         """
         config = ChargingLimitConfiguration(target_state_of_charge_in_percent=limit)
-        return await self._send_command(self.rest_api.set_charging_limit(vin, config))
+        return await self._request(self.rest_api.set_charging_limit(vin, config))
 
     async def set_charging_current(
         self, vin: str, ampere: int
@@ -227,7 +215,7 @@ class OpenAPIClient:
                 f"Charging current must be one of {CHARGING_CURRENTS_AMPERE}, got {ampere}"
             )
         config = ChargingCurrentConfiguration(max_charging_current_ampere=ampere)
-        return await self._send_command(self.rest_api.set_charging_current(vin, config))
+        return await self._request(self.rest_api.set_charging_current(vin, config))
 
     async def set_charging_current_reduced(
         self, vin: str, reduced: bool
@@ -243,7 +231,7 @@ class OpenAPIClient:
             if reduced
             else MaxChargeCurrentAcState.MAXIMUM
         )
-        return await self._send_command(self.rest_api.set_charging_current(vin, config))
+        return await self._request(self.rest_api.set_charging_current(vin, config))
 
     async def set_charge_mode(
         self, vin: str, mode: ChargeMode
@@ -256,7 +244,7 @@ class OpenAPIClient:
         if mode is ChargeMode.UNKNOWN:
             raise ValueError(f"Unknown charge mode: {mode}")
         config = ChargeModeConfiguration(charge_mode=mode)
-        return await self._send_command(self.rest_api.set_charge_mode(vin, config))
+        return await self._request(self.rest_api.set_charge_mode(vin, config))
 
     async def update_charging_profile(
         self, vin: str, profile: ChargingProfile
@@ -267,6 +255,4 @@ class OpenAPIClient:
         as returned by ``get_charging_profiles()`` with the desired fields
         changed, e.g. ``profile.settings.target_state_of_charge_in_percent = 80``.
         """
-        return await self._send_command(
-            self.rest_api.update_charging_profile(vin, profile)
-        )
+        return await self._request(self.rest_api.update_charging_profile(vin, profile))

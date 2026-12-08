@@ -117,10 +117,9 @@ async def test_rate_limit_error_carries_headers_and_problem(aresponses) -> None:
     # A member this library does not know yet is kept, and so is the whole body.
     assert error.problem.model_extra == {"correlationId": "c-123"}
     assert error.body["detail"] == error.detail
-    # ``client.last_headers`` keeps its success-path meaning; a failure is read
-    # from the error instead.
-    assert client.last_headers == {}
-    assert client.rate_limit_remaining is None
+    # The client reports the quota of the latest response, failed or not.
+    assert client.last_headers == error.headers
+    assert client.rate_limit_remaining == 0
 
 
 @pytest.mark.asyncio
