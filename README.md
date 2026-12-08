@@ -94,7 +94,8 @@ environment variable, and address a vehicle by its VIN:
 skodactl --api-key XXX get-vehicle TMBJX7NY4PM054321
 ```
 
-By default, the CLI talks to the production endpoint. Point it at the public test endpoint with
+By default, the CLI talks to the production endpoint, `https://public.api.connect.skoda-auto.cz`.
+Point it at the public test endpoint, `https://public.test-api.connect.skoda-auto.cz`, with
 `--endpoint test`, switch to YAML output with `--format yaml`, or log HTTP requests and responses
 with `--trace`:
 

@@ -57,13 +57,24 @@ async def test_cli_without_api_key_is_a_usage_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_cli_get_vehicle_test_endpoint(aresponses) -> None:
-    """Full CLI invocation for get-vehicle against the test endpoint.
+@pytest.mark.parametrize(
+    ("endpoint_args", "host"),
+    [
+        ([], "public.api.connect.skoda-auto.cz"),
+        (["--endpoint", "production"], "public.api.connect.skoda-auto.cz"),
+        (["--endpoint", "beta"], "public.api.connect.skoda-auto.cz"),
+        (["--endpoint", "test"], "public.test-api.connect.skoda-auto.cz"),
+    ],
+)
+async def test_cli_get_vehicle_endpoint(
+    aresponses, endpoint_args: list[str], host: str
+) -> None:
+    """Full CLI invocation for get-vehicle against each endpoint.
 
     The HTTP layer is mocked with aresponses: no real outgoing request is made.
     """
     aresponses.add(
-        "public.test-api.connect.skoda-auto.cz",
+        host,
         f"/api/v1/vehicles/{VIN}",
         "GET",
         aresponses.Response(
@@ -75,11 +86,12 @@ async def test_cli_get_vehicle_test_endpoint(aresponses) -> None:
     runner = CliRunner()
     result = await runner.invoke(
         cli,
-        ["--api-key", "dummy", "--endpoint", "test", "get-vehicle", VIN],
+        ["--api-key", "dummy", *endpoint_args, "get-vehicle", VIN],
         env={},
     )
     assert result.exit_code == 0, result.output
     assert VIN in result.output
+    aresponses.assert_plan_strictly_followed()
 
 
 @pytest.mark.asyncio

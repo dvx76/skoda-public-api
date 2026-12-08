@@ -1,6 +1,7 @@
 """Utilities for the command line interface."""
 
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from enum import Enum, StrEnum
 import json
 import logging
@@ -34,6 +35,10 @@ class StrEnumChoice(click.Choice[Enum]):
     """Choice that maps enum values (not names) from the command line to enum members."""
 
     def normalize_choice(self, choice: object, ctx: Context | None) -> str:
+        if isinstance(choice, str) and self.choices:
+            # Let the enum resolve the value, so it can accept former names.
+            with suppress(ValueError):
+                choice = type(self.choices[0])(choice)
         if isinstance(choice, Enum):
             return str(choice.value)
         return super().normalize_choice(choice, ctx)

@@ -56,7 +56,7 @@ from .utils import TRACE_CONFIG, Format, StrEnumChoice, print_json, print_yaml
     "--endpoint",
     help="Select the API endpoint to use.",
     type=StrEnumChoice(Endpoints),
-    default=Endpoints.BETA,
+    default=Endpoints.PRODUCTION,
 )
 @click.option(
     "output_format",

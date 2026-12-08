@@ -22,7 +22,7 @@ from ..models.driving_range import FuelStatus
 from ..models.parking_position import ParkingPosition
 from ..models.vehicle import Odometer, VehicleResponse
 from ..models.vehicle_status import VehicleStatus
-from .const import BETA_URL
+from .const import PRODUCTION_BASE_URL
 from .exceptions import (
     OpenApiAuthenticationError,
     OpenApiBadRequestError,
@@ -175,11 +175,11 @@ class SkodaRestAPI:
     """Rest API client for interacting with the Škoda Open API."""
 
     def __init__(
-        self, api_key: str, session: ClientSession, base_url: str = BETA_URL
+        self, api_key: str, session: ClientSession, base_url: str = PRODUCTION_BASE_URL
     ) -> None:
         self._api_key = api_key
         self._session = session
-        self._base_url = base_url  # Default to BETA_URL; can be changed to SANDBOX_BASE_URL or PRODUCTION_BASE_URL as needed.
+        self._base_url = base_url
         # TODO will be exteded with methods for authorization, token management, and other endpoints as needed.
 
     async def _make_command_request(

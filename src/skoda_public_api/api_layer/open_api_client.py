@@ -22,7 +22,7 @@ from ..models.enums import ChargeMode, MaxChargeCurrentAcState
 from ..models.parking_position import ParkingPosition
 from ..models.vehicle import Odometer, VehicleResponse
 from ..models.vehicle_status import VehicleStatus
-from .const import BETA_URL
+from .const import PRODUCTION_BASE_URL
 from .rest_api import CommandEndpointResult, SkodaRestAPI
 
 
@@ -30,7 +30,7 @@ class OpenAPIClient:
     """Client for interacting with rest API and used in HomeAssistant."""
 
     def __init__(
-        self, api_key: str, session: ClientSession, base_url: str = BETA_URL
+        self, api_key: str, session: ClientSession, base_url: str = PRODUCTION_BASE_URL
     ) -> None:
         self.rest_api = SkodaRestAPI(
             api_key=api_key, session=session, base_url=base_url
