@@ -67,49 +67,49 @@ class OpenAPIClient:
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_air_conditioning(self, vin: str) -> AirConditioning:
+    async def get_air_conditioning(self, vin: str) -> AirConditioning | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_air_conditioning(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_parking_positions(self, vin: str) -> ParkingPosition:
+    async def get_parking_positions(self, vin: str) -> ParkingPosition | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_parking_positions(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_auxiliary_heating(self, vin: str) -> AuxiliaryHeating:
+    async def get_auxiliary_heating(self, vin: str) -> AuxiliaryHeating | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_auxiliary_heating(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_odometer(self, vin: str) -> Odometer:
+    async def get_odometer(self, vin: str) -> Odometer | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_odometer(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_charging(self, vin: str) -> Charging:
+    async def get_charging(self, vin: str) -> Charging | None:
         """Get the actual vehicle status and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_charging(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_active_ventilation(self, vin: str) -> ActiveVentilation:
+    async def get_active_ventilation(self, vin: str) -> ActiveVentilation | None:
         """Get the actual active ventilation and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_active_ventilation(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_fuel_status(self, vin: str) -> FuelStatus:
+    async def get_fuel_status(self, vin: str) -> FuelStatus | None:
         """Get the actual fuel status and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_fuel_status(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
-    async def get_charging_profiles(self, vin: str) -> ChargingProfiles:
+    async def get_charging_profiles(self, vin: str) -> ChargingProfiles | None:
         """Get the actual charging profiles and return the parsed Pydantic model."""
         endpoint_result = await self.rest_api.get_charging_profiles(vin)
         self.last_headers = endpoint_result.headers
@@ -213,7 +213,7 @@ class OpenAPIClient:
         """TODO: Implementation of disconnect mechanism."""
         pass
 
-    async def verify_spin(self, spin: str) -> bool:
+    async def verify_spin(self, spin: str) -> None:
         """TODO: Implementation of SPIN verification."""
         pass
 
