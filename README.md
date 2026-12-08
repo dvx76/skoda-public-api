@@ -115,6 +115,10 @@ skodactl --api-key XXX set-charging-current-reduced TMBJX7NY4PM054321 on
 skodactl --api-key XXX update-charging-profile TMBJX7NY4PM054321 profile.json
 ```
 
+When a request fails, `skodactl` prints the error as an object with `error`, `message`, and
+`status_code` fields in the selected output format and exits with status 1. Invalid command line
+usage exits with status 2.
+
 Run `skodactl --help` for the full list of commands and options.
 
 ## Development

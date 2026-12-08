@@ -118,6 +118,31 @@ async def test_cli_api_key_from_environment(aresponses) -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["get-vehicle", "start-charging"])
+async def test_cli_request_failure_exits_1(aresponses, command: str) -> None:
+    """A rejected request prints the error object on stdout and exits with status 1."""
+    aresponses.add(
+        "public.test-api.connect.skoda-auto.cz",
+        aresponses.ANY,
+        aresponses.ANY,
+        aresponses.Response(status=401),
+    )
+    runner = CliRunner()
+    result = await runner.invoke(
+        cli,
+        ["--api-key", "not-a-key", "--endpoint", "test", command, VIN],
+        env={},
+    )
+    assert result.exit_code == 1, result.output
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert json.loads(result.stdout) == {
+        "error": "OpenApiAuthenticationError",
+        "message": OpenApiAuthenticationError.default_message,
+        "status_code": 401,
+    }
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("command", "method"), GET_COMMANDS)
 async def test_get_commands_call_client(command: str, method: str) -> None:
     """Every GET command calls the matching client method with the VIN."""
@@ -455,8 +480,8 @@ async def test_start_auxiliary_heating_with_options() -> None:
 
 
 @pytest.mark.asyncio
-async def test_handle_request_prints_error_and_continues() -> None:
-    """OpenApiError is printed as an error object and does not fail the command."""
+async def test_handle_request_prints_error_and_exits_1() -> None:
+    """OpenApiError is printed as an error object and the command exits with status 1."""
     mock = AsyncMock(spec=OpenAPIClient)
     mock.get_vehicle_status.side_effect = OpenApiAuthenticationError()
     runner = CliRunner()
@@ -465,14 +490,15 @@ async def test_handle_request_prints_error_and_continues() -> None:
         [VIN],
         obj={"client": mock, "print": print_json},
     )
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
+    assert isinstance(result.exception, SystemExit), result.exception
     assert '"error": "OpenApiAuthenticationError"' in result.output
     assert '"status_code": 401' in result.output
 
 
 @pytest.mark.asyncio
 async def test_handle_request_prints_validation_error() -> None:
-    """A pydantic ValidationError is printed as an error object instead of crashing."""
+    """A pydantic ValidationError is printed as an error object and exits with status 1."""
     mock = AsyncMock(spec=OpenAPIClient)
     mock.get_vehicle_status.side_effect = ValidationError.from_exception_data(
         "VehicleResponse",
@@ -492,7 +518,8 @@ async def test_handle_request_prints_validation_error() -> None:
         [VIN],
         obj={"client": mock, "print": print_json},
     )
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
+    assert isinstance(result.exception, SystemExit), result.exception
     assert '"error": "ValidationError"' in result.output
     assert '"status_code": null' in result.output
 

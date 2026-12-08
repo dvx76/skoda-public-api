@@ -49,7 +49,10 @@ async def handle_request(
     func: Callable[..., Awaitable[Any]],
     *args: Any,
 ) -> None:
-    """Handle API requests and perform error handling."""
+    """Handle API requests and perform error handling.
+
+    A failed request is printed as an error object and exits with status 1.
+    """
     try:
         result = await func(*args)
         if isinstance(result, BaseModel):
@@ -75,6 +78,7 @@ async def handle_request(
                 "status_code": status_code,
             }
         )
+        await ctx.aexit(1)
 
 
 def highlight_for_console(text: str, lexer: Lexer) -> str:
