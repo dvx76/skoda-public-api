@@ -205,46 +205,6 @@ class OpenAPIClient:
         """Stops the charging process for the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.stop_charging(vin))
 
-    async def connect(self) -> None:
-        """TODO: Implementation of connect mechanism."""
-        pass
-
-    async def disconnect(self) -> None:
-        """TODO: Implementation of disconnect mechanism."""
-        pass
-
-    async def verify_spin(self, spin: str) -> None:
-        """TODO: Implementation of SPIN verification."""
-        pass
-
-    """
-    ======= NOT IMPLEMENTED FUNCTIONS - CAN BE USED SOMETIME IN THE FUTURE =======
-    """
-
-    async def refresh_auxiliary_heating(self, vin: str) -> None:
-        """Refreshes the auxiliary heating status of the vehicle with the given VIN."""
-        pass
-
-    async def set_seats_heating(self, vin: str) -> None:
-        """Configures the seats heating settings for the vehicle with the given VIN."""
-        pass
-
-    async def start_window_heating(self, vin: str) -> None:
-        """Starts the electric window heating for the vehicle with the given VIN."""
-        pass
-
-    async def stop_window_heating(self, vin: str) -> None:
-        """Stops the window heating of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant."""
-        pass
-
-    async def set_windows_heating(self, vin: str) -> None:
-        """Configures the front and rear windows heating settings for the vehicle with the given VIN."""
-        pass
-
-    async def set_auto_unlock_plug(self, vin: str) -> None:
-        """Sets the automatic unlocking behavior of the charging plug (e.g., PERMANENT or OFF) for the vehicle with the given VIN."""
-        pass
-
     async def set_charge_limit(self, vin: str, limit: int) -> PostEndpointResult:
         """Sets the maximum charging limit in percent for the vehicle with the given VIN.
 
@@ -306,9 +266,3 @@ class OpenAPIClient:
         return await self._send_command(
             self.rest_api.update_charging_profile(vin, profile)
         )
-
-    async def set_target_temperature(self, vin: str, temperature: float) -> None:
-        """Sets the target temperature for AC or auxiliary heating for the vehicle with the given VIN."""
-        pass
-
-    # TODO: Add more methods for other endpoints as needed
