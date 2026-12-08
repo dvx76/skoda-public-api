@@ -23,7 +23,7 @@ from ..models.parking_position import ParkingPosition
 from ..models.vehicle import Odometer, VehicleResponse
 from ..models.vehicle_status import VehicleStatus
 from .const import BETA_URL
-from .rest_api import PostEndpointResult, SkodaRestAPI
+from .rest_api import CommandEndpointResult, SkodaRestAPI
 
 
 class OpenAPIClient:
@@ -116,8 +116,8 @@ class OpenAPIClient:
         return endpoint_result.result
 
     async def _send_command(
-        self, command: Awaitable[PostEndpointResult]
-    ) -> PostEndpointResult:
+        self, command: Awaitable[CommandEndpointResult]
+    ) -> CommandEndpointResult:
         """Send a command and keep its response headers, like the GET methods do."""
         result = await command
         self.last_headers = result.headers
@@ -129,7 +129,7 @@ class OpenAPIClient:
         temperature: float | None = None,
         unit: str = "CELSIUS",
         without_external_power: bool = True,
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Starts the air conditioning for the vehicle with the given VIN.
 
         Without a temperature, the vehicle uses its last set target temperature.
@@ -149,7 +149,7 @@ class OpenAPIClient:
             self.rest_api.start_air_conditioning(vin, config)
         )
 
-    async def stop_air_conditioning(self, vin: str) -> PostEndpointResult:
+    async def stop_air_conditioning(self, vin: str) -> CommandEndpointResult:
         """Stops the air_conditioning of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
         return await self._send_command(self.rest_api.stop_air_conditioning(vin))
 
@@ -161,7 +161,7 @@ class OpenAPIClient:
         start_mode: str | None = None,
         target_temperature: float | None = None,
         unit: str = "CELSIUS",
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Starts the auxiliary heating for the vehicle with the given VIN.
 
         ``start_mode`` and ``target_temperature`` are vehicle-dependent: pass them
@@ -185,27 +185,27 @@ class OpenAPIClient:
             self.rest_api.start_auxiliary_heating(vin, config)
         )
 
-    async def stop_auxiliary_heating(self, vin: str) -> PostEndpointResult:
+    async def stop_auxiliary_heating(self, vin: str) -> CommandEndpointResult:
         """Stops the auxiliary_heating of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
         return await self._send_command(self.rest_api.stop_auxiliary_heating(vin))
 
-    async def start_active_ventilation(self, vin: str) -> PostEndpointResult:
+    async def start_active_ventilation(self, vin: str) -> CommandEndpointResult:
         """Starts the active_ventilation for the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.start_active_ventilation(vin))
 
-    async def stop_active_ventilation(self, vin: str) -> PostEndpointResult:
+    async def stop_active_ventilation(self, vin: str) -> CommandEndpointResult:
         """Stops the active_ventilation of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
         return await self._send_command(self.rest_api.stop_active_ventilation(vin))
 
-    async def start_charging(self, vin: str) -> PostEndpointResult:
+    async def start_charging(self, vin: str) -> CommandEndpointResult:
         """Starts the charging process for the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.start_charging(vin))
 
-    async def stop_charging(self, vin: str) -> PostEndpointResult:
+    async def stop_charging(self, vin: str) -> CommandEndpointResult:
         """Stops the charging process for the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.stop_charging(vin))
 
-    async def set_charge_limit(self, vin: str, limit: int) -> PostEndpointResult:
+    async def set_charge_limit(self, vin: str, limit: int) -> CommandEndpointResult:
         """Sets the maximum charging limit in percent for the vehicle with the given VIN.
 
         Vehicles typically accept values between 50 and 100 in steps of 10.
@@ -213,7 +213,9 @@ class OpenAPIClient:
         config = ChargingLimitConfiguration(target_state_of_charge_in_percent=limit)
         return await self._send_command(self.rest_api.set_charging_limit(vin, config))
 
-    async def set_charging_current(self, vin: str, ampere: int) -> PostEndpointResult:
+    async def set_charging_current(
+        self, vin: str, ampere: int
+    ) -> CommandEndpointResult:
         """Sets the maximum charging current in ampere (5, 10, 13 or 32) for the vehicle with the given VIN.
 
         Only for vehicles that list ``maxChargingCurrentAmpere`` in the
@@ -229,7 +231,7 @@ class OpenAPIClient:
 
     async def set_charging_current_reduced(
         self, vin: str, reduced: bool
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Sets the charging current to REDUCED (True) or MAXIMUM (False) for the vehicle with the given VIN.
 
         Only for vehicles that list ``chargingCurrent`` in the
@@ -243,7 +245,9 @@ class OpenAPIClient:
         )
         return await self._send_command(self.rest_api.set_charging_current(vin, config))
 
-    async def set_charge_mode(self, vin: str, mode: ChargeMode) -> PostEndpointResult:
+    async def set_charge_mode(
+        self, vin: str, mode: ChargeMode
+    ) -> CommandEndpointResult:
         """Sets the charge mode for the vehicle with the given VIN.
 
         The modes a vehicle offers are reported in
@@ -256,7 +260,7 @@ class OpenAPIClient:
 
     async def update_charging_profile(
         self, vin: str, profile: ChargingProfile
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Updates a charging profile of the vehicle with the given VIN.
 
         The vehicle applies the profile as a whole, so pass the complete profile

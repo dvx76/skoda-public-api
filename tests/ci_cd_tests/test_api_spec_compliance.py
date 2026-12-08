@@ -14,7 +14,7 @@ from skoda_public_api.api_layer.exceptions import (
     OpenApiUnsupportedError,
 )
 from skoda_public_api.api_layer.open_api_client import OpenAPIClient
-from skoda_public_api.api_layer.rest_api import PostEndpointResult, SkodaRestAPI
+from skoda_public_api.api_layer.rest_api import CommandEndpointResult, SkodaRestAPI
 from skoda_public_api.models.charging_profiles import ChargingProfile
 from skoda_public_api.models.enums import (
     AuxiliaryHeatingState,
@@ -394,7 +394,7 @@ async def test_set_charge_limit(aresponses) -> None:
         client = OpenAPIClient(api_key="fake", session=session, base_url=TEST_BASE_URL)
         result = await client.set_charge_limit(VIN, 80)
 
-    assert isinstance(result, PostEndpointResult)
+    assert isinstance(result, CommandEndpointResult)
     assert result.status == 202
     assert received == {"targetStateOfChargeInPercent": 80}
 

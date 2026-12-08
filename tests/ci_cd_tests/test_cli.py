@@ -9,7 +9,7 @@ import pytest
 
 from skoda_public_api.api_layer.exceptions import OpenApiAuthenticationError
 from skoda_public_api.api_layer.open_api_client import OpenAPIClient
-from skoda_public_api.api_layer.rest_api import PostEndpointResult
+from skoda_public_api.api_layer.rest_api import CommandEndpointResult
 from skoda_public_api.cli import cli
 from skoda_public_api.cli.operations import (
     start_air_conditioning,
@@ -172,7 +172,7 @@ async def test_get_command_prints_model_as_camel_case_json() -> None:
 async def test_simple_operations_call_client(command: str, method: str) -> None:
     """Every simple POST command calls the matching client method and prints the result."""
     mock = AsyncMock(spec=OpenAPIClient)
-    getattr(mock, method).return_value = PostEndpointResult(
+    getattr(mock, method).return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}",
         status=200,
         headers={},
@@ -191,7 +191,7 @@ async def test_simple_operations_call_client(command: str, method: str) -> None:
 @pytest.mark.asyncio
 async def test_start_air_conditioning_defaults() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.start_air_conditioning.return_value = PostEndpointResult(
+    mock.start_air_conditioning.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/air-conditioning/start",
         status=200,
         headers={},
@@ -209,7 +209,7 @@ async def test_start_air_conditioning_defaults() -> None:
 @pytest.mark.asyncio
 async def test_start_air_conditioning_without_temperature() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.start_air_conditioning.return_value = PostEndpointResult(
+    mock.start_air_conditioning.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/air-conditioning/start",
         status=202,
         headers={},
@@ -227,7 +227,7 @@ async def test_start_air_conditioning_without_temperature() -> None:
 @pytest.mark.asyncio
 async def test_set_charge_limit() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.set_charge_limit.return_value = PostEndpointResult(
+    mock.set_charge_limit.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/charging/limit",
         status=202,
         headers={},
@@ -268,7 +268,7 @@ async def test_set_charging_current(
     command: str, arg: str, method: str, expected
 ) -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    getattr(mock, method).return_value = PostEndpointResult(
+    getattr(mock, method).return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/charging/current",
         status=202,
         headers={},
@@ -299,7 +299,7 @@ async def test_set_charging_current_not_allowed() -> None:
 @pytest.mark.asyncio
 async def test_set_charge_mode() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.set_charge_mode.return_value = PostEndpointResult(
+    mock.set_charge_mode.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/charging/mode",
         status=202,
         headers={},
@@ -331,7 +331,7 @@ async def test_set_charge_mode_invalid(mode: str) -> None:
 @pytest.mark.asyncio
 async def test_update_charging_profile() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.update_charging_profile.return_value = PostEndpointResult(
+    mock.update_charging_profile.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/charging-profiles/7",
         status=202,
         headers={},
@@ -375,7 +375,7 @@ async def test_update_charging_profile_invalid_file() -> None:
 @pytest.mark.asyncio
 async def test_start_air_conditioning_with_options() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.start_air_conditioning.return_value = PostEndpointResult(
+    mock.start_air_conditioning.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/air-conditioning/start",
         status=200,
         headers={},
@@ -393,7 +393,7 @@ async def test_start_air_conditioning_with_options() -> None:
 @pytest.mark.asyncio
 async def test_start_auxiliary_heating_defaults() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.start_auxiliary_heating.return_value = PostEndpointResult(
+    mock.start_auxiliary_heating.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/auxiliary-heating/start",
         status=200,
         headers={},
@@ -413,7 +413,7 @@ async def test_start_auxiliary_heating_defaults() -> None:
 @pytest.mark.asyncio
 async def test_start_auxiliary_heating_with_options() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.start_auxiliary_heating.return_value = PostEndpointResult(
+    mock.start_auxiliary_heating.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/auxiliary-heating/start",
         status=200,
         headers={},
@@ -488,7 +488,7 @@ async def test_handle_request_prints_validation_error() -> None:
 @pytest.mark.asyncio
 async def test_yaml_output() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
-    mock.stop_charging.return_value = PostEndpointResult(
+    mock.stop_charging.return_value = CommandEndpointResult(
         url=f"/api/v1/vehicles/{VIN}/charging/stop",
         status=200,
         headers={},

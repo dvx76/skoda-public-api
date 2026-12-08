@@ -86,13 +86,17 @@ class GetEndpointResult(Generic[T]):
         self.headers = headers or {}
 
 
-class PostEndpointResult:
-    """Wrapper for the result of a POST request to an endpoint, containing the URL, status code, and headers."""
+class CommandEndpointResult:
+    """Wrapper for the result of a command (POST or PUT) request to an endpoint, containing the URL, status code, and headers."""
 
     def __init__(self, url: str, status: int, headers: dict[str, Any]) -> None:
         self.url = url
         self.status = status
         self.headers = headers  # Užitečné např. pro sledování RateLimit-Remaining nebo X-API-Key-Expires-At
+
+
+# Former name, kept so existing imports, isinstance checks, and annotations keep working.
+PostEndpointResult = CommandEndpointResult
 
 
 async def _read_error_body(response: ClientResponse) -> Any:
@@ -415,7 +419,7 @@ class SkodaRestAPI:
     # =========================================================================
     async def start_air_conditioning(
         self, vin: str, config: StartAirConditioningConfiguration
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Starts the air conditioning for the vehicle with the given VIN. The payload should contain any necessary parameters for starting the air conditioning."""
         url = f"/api/v1/vehicles/{vin}/air-conditioning/start"
 
@@ -423,18 +427,18 @@ class SkodaRestAPI:
         status, resp_headers = await self._make_command_request(
             "POST", url, json_data=payload
         )
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
-    async def stop_air_conditioning(self, vin: str) -> PostEndpointResult:
+    async def stop_air_conditioning(self, vin: str) -> CommandEndpointResult:
         """Stops the air_conditioning for the given VIN"""
         url = f"/api/v1/vehicles/{vin}/air-conditioning/stop"
 
         status, resp_headers = await self._make_command_request("POST", url)
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
     async def start_auxiliary_heating(
         self, vin: str, config: StartAuxiliaryHeatingConfiguration
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Starts the auxiliary heating for the vehicle with the given VIN. The payload should contain any necessary parameters for starting the auxiliary heating."""
         url = f"/api/v1/vehicles/{vin}/auxiliary-heating/start"
 
@@ -442,49 +446,49 @@ class SkodaRestAPI:
         status, resp_headers = await self._make_command_request(
             "POST", url, json_data=payload
         )
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
-    async def stop_auxiliary_heating(self, vin: str) -> PostEndpointResult:
+    async def stop_auxiliary_heating(self, vin: str) -> CommandEndpointResult:
         """Stops the auxiliary heating for the given VIN"""
         url = f"/api/v1/vehicles/{vin}/auxiliary-heating/stop"
 
         status, resp_headers = await self._make_command_request("POST", url)
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
-    async def start_active_ventilation(self, vin: str) -> PostEndpointResult:
+    async def start_active_ventilation(self, vin: str) -> CommandEndpointResult:
         """Starts the active ventilation for the vehicle with the given VIN. The payload should contain any necessary parameters for starting the active ventilation."""
         url = f"/api/v1/vehicles/{vin}/active-ventilation/start"
 
         status, resp_headers = await self._make_command_request("POST", url)
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
-    async def stop_active_ventilation(self, vin: str) -> PostEndpointResult:
+    async def stop_active_ventilation(self, vin: str) -> CommandEndpointResult:
         """Stops the active ventilation for the given VIN"""
         url = f"/api/v1/vehicles/{vin}/active-ventilation/stop"
 
         status, resp_headers = await self._make_command_request("POST", url)
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
-    async def start_charging(self, vin: str) -> PostEndpointResult:
+    async def start_charging(self, vin: str) -> CommandEndpointResult:
         """Starts the charging process for the vehicle with the given VIN."""
         url = f"/api/v1/vehicles/{vin}/charging/start"
 
         status, resp_headers = await self._make_command_request("POST", url)
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
-    async def stop_charging(self, vin: str) -> PostEndpointResult:
+    async def stop_charging(self, vin: str) -> CommandEndpointResult:
         """Stops the charging process for the given VIN"""
         url = f"/api/v1/vehicles/{vin}/charging/stop"
 
         status, resp_headers = await self._make_command_request("POST", url)
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
     # =========================================================================
     # ENDPOINT METHODS - PUT
     # =========================================================================
     async def set_charging_limit(
         self, vin: str, config: ChargingLimitConfiguration
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Sets the charging limit (target state of charge) for the vehicle with the given VIN."""
         url = f"/api/v1/vehicles/{vin}/charging/limit"
 
@@ -492,11 +496,11 @@ class SkodaRestAPI:
         status, resp_headers = await self._make_command_request(
             "PUT", url, json_data=payload
         )
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
     async def set_charging_current(
         self, vin: str, config: ChargingCurrentConfiguration
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Sets the charging current for the vehicle with the given VIN."""
         url = f"/api/v1/vehicles/{vin}/charging/current"
 
@@ -505,11 +509,11 @@ class SkodaRestAPI:
         status, resp_headers = await self._make_command_request(
             "PUT", url, json_data=payload
         )
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
     async def set_charge_mode(
         self, vin: str, config: ChargeModeConfiguration
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Sets the charge mode for the vehicle with the given VIN."""
         url = f"/api/v1/vehicles/{vin}/charging/mode"
 
@@ -517,11 +521,11 @@ class SkodaRestAPI:
         status, resp_headers = await self._make_command_request(
             "PUT", url, json_data=payload
         )
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
     async def update_charging_profile(
         self, vin: str, profile: ChargingProfile
-    ) -> PostEndpointResult:
+    ) -> CommandEndpointResult:
         """Updates a charging profile of the vehicle with the given VIN.
 
         The vehicle applies the submitted profile as a whole.
@@ -533,4 +537,4 @@ class SkodaRestAPI:
         status, resp_headers = await self._make_command_request(
             "PUT", url, json_data=payload
         )
-        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+        return CommandEndpointResult(url=url, status=status, headers=resp_headers)

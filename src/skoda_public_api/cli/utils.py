@@ -20,7 +20,7 @@ from pygments.lexers import JsonLexer, YamlLexer
 import yaml
 
 from ..api_layer.exceptions import OpenApiError
-from ..api_layer.rest_api import PostEndpointResult
+from ..api_layer.rest_api import CommandEndpointResult
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ async def handle_request(
         result = await func(*args)
         if isinstance(result, BaseModel):
             ctx.obj["print"](result.model_dump(mode="json", by_alias=True))
-        elif isinstance(result, PostEndpointResult):
+        elif isinstance(result, CommandEndpointResult):
             ctx.obj["print"](
                 {
                     "url": result.url,
