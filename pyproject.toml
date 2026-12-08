@@ -40,18 +40,19 @@ skodactl = "skoda_public_api.cli:cli"
 pythonpath = ["src/skoda_public_api"]
 
 [project.optional-dependencies]
-test = [
-    "pytest>=9.0.0",
-    "pytest-asyncio>=0.23.0",
-    "aresponses>=3.0.0",
-]
 cli = [
     "asyncclick ~=8.1",
     "coloredlogs ~=15.0",
     "pygments ~=2.18",
     "pyyaml ~=6.0",
 ]
+
+[dependency-groups]
 dev = [
+    "skoda-public-api[cli]",
+    "pytest>=9.0.0",
+    "pytest-asyncio>=0.23.0",
+    "aresponses>=3.0.0",
     "prek>=0.3.0",
     "ruff==0.17.3",
 ]
