@@ -44,7 +44,7 @@ skodactl = "skoda_public_api.cli:cli"
 skoda_public_api = ["py.typed"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src/skoda_public_api"]
+asyncio_default_fixture_loop_scope = "function"
 
 [project.optional-dependencies]
 cli = [
@@ -58,7 +58,7 @@ cli = [
 dev = [
     "skoda-public-api[cli]",
     "pytest>=9.0.0",
-    "pytest-asyncio>=0.23.0",
+    "pytest-asyncio>=0.24.0",
     "aresponses>=3.0.0",
     "prek>=0.3.0",
     "ruff==0.17.3",
