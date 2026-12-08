@@ -3,7 +3,6 @@
 from unittest.mock import AsyncMock, MagicMock
 
 import aiohttp
-from aiohttp import web
 from pydantic import ValidationError
 import pytest
 
@@ -382,13 +381,12 @@ async def test_start_air_conditioning_with_temperature() -> None:
 @pytest.mark.asyncio
 async def test_set_charge_limit(aresponses) -> None:
     """The charge limit is sent as a PUT with the target state of charge."""
-    received: dict = {}
-
-    async def handler(request: web.Request) -> web.Response:
-        received.update(await request.json())
-        return aresponses.Response(status=202)
-
-    aresponses.add(TEST_HOST, f"/api/v1/vehicles/{VIN}/charging/limit", "PUT", handler)
+    aresponses.add(
+        TEST_HOST,
+        f"/api/v1/vehicles/{VIN}/charging/limit",
+        "PUT",
+        aresponses.Response(status=202),
+    )
 
     async with aiohttp.ClientSession() as session:
         client = OpenAPIClient(api_key="fake", session=session, base_url=TEST_BASE_URL)
@@ -396,7 +394,9 @@ async def test_set_charge_limit(aresponses) -> None:
 
     assert isinstance(result, CommandEndpointResult)
     assert result.status == 202
-    assert received == {"targetStateOfChargeInPercent": 80}
+    assert await aresponses.history[0].request.json() == {
+        "targetStateOfChargeInPercent": 80
+    }
 
 
 @pytest.mark.asyncio
@@ -418,20 +418,19 @@ async def test_set_charge_limit_rejected(aresponses) -> None:
 @pytest.mark.asyncio
 async def test_set_charge_mode(aresponses) -> None:
     """The charge mode is sent as a PUT."""
-    received: dict = {}
-
-    async def handler(request: web.Request) -> web.Response:
-        received.update(await request.json())
-        return aresponses.Response(status=202)
-
-    aresponses.add(TEST_HOST, f"/api/v1/vehicles/{VIN}/charging/mode", "PUT", handler)
+    aresponses.add(
+        TEST_HOST,
+        f"/api/v1/vehicles/{VIN}/charging/mode",
+        "PUT",
+        aresponses.Response(status=202),
+    )
 
     async with aiohttp.ClientSession() as session:
         client = OpenAPIClient(api_key="fake", session=session, base_url=TEST_BASE_URL)
         result = await client.set_charge_mode(VIN, ChargeMode.TIMER)
 
     assert result.status == 202
-    assert received == {"chargeMode": "TIMER"}
+    assert await aresponses.history[0].request.json() == {"chargeMode": "TIMER"}
 
 
 @pytest.mark.asyncio
@@ -469,14 +468,11 @@ async def test_set_charge_mode_unknown() -> None:
 )
 async def test_set_charging_current(aresponses, command: str, arg, body: dict) -> None:
     """The charging current is sent as a PUT with exactly one of its two fields."""
-    received: dict = {}
-
-    async def handler(request: web.Request) -> web.Response:
-        received.update(await request.json())
-        return aresponses.Response(status=202)
-
     aresponses.add(
-        TEST_HOST, f"/api/v1/vehicles/{VIN}/charging/current", "PUT", handler
+        TEST_HOST,
+        f"/api/v1/vehicles/{VIN}/charging/current",
+        "PUT",
+        aresponses.Response(status=202),
     )
 
     async with aiohttp.ClientSession() as session:
@@ -484,7 +480,7 @@ async def test_set_charging_current(aresponses, command: str, arg, body: dict) -
         result = await getattr(client, command)(VIN, arg)
 
     assert result.status == 202
-    assert received == body
+    assert await aresponses.history[0].request.json() == body
 
 
 @pytest.mark.asyncio
@@ -530,14 +526,11 @@ CHARGING_PROFILE = {
 @pytest.mark.asyncio
 async def test_update_charging_profile(aresponses) -> None:
     """The complete profile is sent back with the changed field, to the URL of its id."""
-    received: dict = {}
-
-    async def handler(request: web.Request) -> web.Response:
-        received.update(await request.json())
-        return aresponses.Response(status=202)
-
     aresponses.add(
-        TEST_HOST, f"/api/v1/vehicles/{VIN}/charging-profiles/123456", "PUT", handler
+        TEST_HOST,
+        f"/api/v1/vehicles/{VIN}/charging-profiles/123456",
+        "PUT",
+        aresponses.Response(status=202),
     )
     profile = ChargingProfile.model_validate(CHARGING_PROFILE)
     profile.settings.target_state_of_charge_in_percent = 90
@@ -554,20 +547,17 @@ async def test_update_charging_profile(aresponses) -> None:
             "targetStateOfChargeInPercent": 90,
         },
     }
-    assert received == expected
+    assert await aresponses.history[0].request.json() == expected
 
 
 @pytest.mark.asyncio
 async def test_update_charging_profile_without_timers(aresponses) -> None:
     """The API requires the timers list, so a profile without timers sends an empty one."""
-    received: dict = {}
-
-    async def handler(request: web.Request) -> web.Response:
-        received.update(await request.json())
-        return aresponses.Response(status=202)
-
     aresponses.add(
-        TEST_HOST, f"/api/v1/vehicles/{VIN}/charging-profiles/7", "PUT", handler
+        TEST_HOST,
+        f"/api/v1/vehicles/{VIN}/charging-profiles/7",
+        "PUT",
+        aresponses.Response(status=202),
     )
     profile = ChargingProfile.model_validate(
         {"id": 7, "name": "Work", "settings": {}, "preferredChargingTimes": []}
@@ -577,7 +567,7 @@ async def test_update_charging_profile_without_timers(aresponses) -> None:
         client = OpenAPIClient(api_key="fake", session=session, base_url=TEST_BASE_URL)
         await client.update_charging_profile(VIN, profile)
 
-    assert received == {
+    assert await aresponses.history[0].request.json() == {
         "id": 7,
         "name": "Work",
         "settings": {},
