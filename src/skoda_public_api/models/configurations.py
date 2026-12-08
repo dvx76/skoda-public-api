@@ -15,7 +15,6 @@ class StartAirConditioningConfiguration(BaseModel):
     target_temperature: ConfigurationTargetTemperature | None = Field(
         None, alias="targetTemperature"
     )
-    heater_source: str | None = Field(None, alias="heaterSource")
     air_conditioning_without_external_power: bool | None = Field(
         True, alias="airConditioningWithoutExternalPower"
     )
