@@ -75,7 +75,12 @@ def _log_response(method: str, response: ClientResponse) -> None:
 
 
 class GetEndpointResult(Generic[T]):
-    """Wrapper for the result of a GET request to an endpoint, containing the URL, raw JSON data, and the parsed Pydantic model."""
+    """Result of a GET request: the request path, raw JSON, parsed model, and headers.
+
+    ``url`` is the path relative to the base URL, without query parameters.
+    ``result`` is ``None`` when the requested section was missing from the
+    response. Header names are lower-case.
+    """
 
     def __init__(
         self, url: str, raw_json: Any, result: T, headers: dict[str, Any] | None = None
@@ -87,12 +92,16 @@ class GetEndpointResult(Generic[T]):
 
 
 class CommandEndpointResult:
-    """Wrapper for the result of a command (POST or PUT) request to an endpoint, containing the URL, status code, and headers."""
+    """Result of a command (POST or PUT) request: the request path, status, and headers.
+
+    ``url`` is the path relative to the base URL. Header names are lower-case,
+    e.g. ``ratelimit-remaining`` or ``x-api-key-expires-at``.
+    """
 
     def __init__(self, url: str, status: int, headers: dict[str, Any]) -> None:
         self.url = url
         self.status = status
-        self.headers = headers  # Užitečné např. pro sledování RateLimit-Remaining nebo X-API-Key-Expires-At
+        self.headers = headers
 
 
 # Former name, kept so existing imports, isinstance checks, and annotations keep working.
@@ -172,7 +181,11 @@ async def _raise_for_status(response: ClientResponse) -> None:
 
 
 class SkodaRestAPI:
-    """Rest API client for interacting with the Škoda Open API."""
+    """Low-level client for the Škoda Open API that also returns the raw responses.
+
+    Every method raises an :class:`OpenApiError` subclass when the request
+    fails or times out, or when a GET response does not match its model.
+    """
 
     def __init__(
         self, api_key: str, session: ClientSession, base_url: str = PRODUCTION_BASE_URL
@@ -180,12 +193,11 @@ class SkodaRestAPI:
         self._api_key = api_key
         self._session = session
         self._base_url = base_url
-        # TODO will be exteded with methods for authorization, token management, and other endpoints as needed.
 
     async def _make_command_request(
         self, method: str, url: str, json_data: dict[str, Any] | None = None
     ) -> tuple[int, dict[str, Any]]:
-        """Helper method to make POST or PUT requests to the Škoda API returning the status code and headers."""
+        """Send a POST or PUT request and return its status code and lower-cased headers."""
         full_url = f"{self._base_url}{url}"
         headers = {
             "X-API-Key": self._api_key,
@@ -216,7 +228,7 @@ class SkodaRestAPI:
     async def _make_get_request(
         self, url: str, params: dict[str, str] | None = None
     ) -> tuple[Any, dict[str, Any]]:
-        """Helper method to make GET requests to the Škoda API returning JSON and headers."""
+        """Send a GET request and return its JSON body and lower-cased headers."""
         full_url = f"{self._base_url}{url}"
         headers = {
             "X-API-Key": self._api_key,
@@ -267,10 +279,8 @@ class SkodaRestAPI:
             params["include"] = ",".join(include)
 
         raw_json, resp_headers = await self._make_get_request(url, params=params)
-        # Deserializace raw_json into Pydantic model VehicleResponse
         full_response = self._parse_vehicle_response(raw_json)
 
-        # Pack and retunr the result in GetEndpointResult
         return GetEndpointResult(
             url=url, raw_json=raw_json, result=full_response, headers=resp_headers
         )
@@ -420,7 +430,7 @@ class SkodaRestAPI:
     async def start_air_conditioning(
         self, vin: str, config: StartAirConditioningConfiguration
     ) -> CommandEndpointResult:
-        """Starts the air conditioning for the vehicle with the given VIN. The payload should contain any necessary parameters for starting the air conditioning."""
+        """Starts the air conditioning for the vehicle with the given VIN, with the settings in ``config``."""
         url = f"/api/v1/vehicles/{vin}/air-conditioning/start"
 
         payload = config.model_dump(by_alias=True, exclude_none=True)
@@ -439,7 +449,7 @@ class SkodaRestAPI:
     async def start_auxiliary_heating(
         self, vin: str, config: StartAuxiliaryHeatingConfiguration
     ) -> CommandEndpointResult:
-        """Starts the auxiliary heating for the vehicle with the given VIN. The payload should contain any necessary parameters for starting the auxiliary heating."""
+        """Starts the auxiliary heating for the vehicle with the given VIN, with the settings in ``config``."""
         url = f"/api/v1/vehicles/{vin}/auxiliary-heating/start"
 
         payload = config.model_dump(by_alias=True, exclude_none=True)
@@ -456,7 +466,7 @@ class SkodaRestAPI:
         return CommandEndpointResult(url=url, status=status, headers=resp_headers)
 
     async def start_active_ventilation(self, vin: str) -> CommandEndpointResult:
-        """Starts the active ventilation for the vehicle with the given VIN. The payload should contain any necessary parameters for starting the active ventilation."""
+        """Starts the active ventilation for the vehicle with the given VIN."""
         url = f"/api/v1/vehicles/{vin}/active-ventilation/start"
 
         status, resp_headers = await self._make_command_request("POST", url)

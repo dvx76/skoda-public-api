@@ -27,7 +27,21 @@ from .rest_api import CommandEndpointResult, SkodaRestAPI
 
 
 class OpenAPIClient:
-    """Client for interacting with rest API and used in HomeAssistant."""
+    """Async client for the Škoda Open API that returns parsed Pydantic models.
+
+    Each ``get_*`` method except ``get_vehicle()`` requests one section of
+    ``GET /api/v1/vehicles/{vin}`` and returns ``None`` when the response leaves
+    that section out: the vehicle does not support it, or the API could not
+    retrieve it this time. The response then lists a ``*_UNSUPPORTED`` or
+    ``*_UNAVAILABLE`` error in ``VehicleResponse.errors``, which only
+    ``get_vehicle()`` returns.
+
+    Commands return a :class:`CommandEndpointResult` with the response status
+    and headers. Every method raises an :class:`OpenApiError` subclass when the
+    request fails or times out, or when a ``get_*`` response does not match its
+    model. After each successful request, ``last_headers`` holds its response
+    headers (lower-case names), which the rate limit and API key properties read.
+    """
 
     def __init__(
         self, api_key: str, session: ClientSession, base_url: str = PRODUCTION_BASE_URL
@@ -39,78 +53,86 @@ class OpenAPIClient:
 
     @property
     def api_key_expires_at(self) -> str | None:
-        """Return the expiration timestamp of the API key."""
+        """Expiration timestamp of the API key from the last response, or None."""
         return self.last_headers.get("x-api-key-expires-at")
 
     @property
     def rate_limit_remaining(self) -> int | None:
-        """Return remaining requests quota."""
+        """Requests left in the quota window from the last response, or None."""
         val = self.last_headers.get("ratelimit-remaining")
         return int(val) if val is not None else None
 
     @property
     def rate_limit_reset(self) -> int | None:
-        """Return the time when the rate limit will be reset."""
+        """Seconds until the quota window resets from the last response, or None."""
         val = self.last_headers.get("ratelimit-reset")
         return int(val) if val is not None else None
 
     async def get_vehicle(
         self, vin: str, include: list[str] | None = None
     ) -> VehicleResponse:
-        """Get the actual vehicle data and return the parsed Pydantic model."""
+        """Return the whole vehicle response, including its ``errors``.
+
+        ``include`` limits the response to the named sections, such as
+        ``["charging"]``; the ``vin`` is always returned. Without it the
+        response holds every section the vehicle supports, and unsupported
+        sections are simply absent: ``*_UNSUPPORTED`` errors are only reported
+        for sections named in ``include``.
+        """
         endpoint_result = await self.rest_api.get_vehicle(vin, include=include)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_vehicle_status(self, vin: str) -> VehicleStatus | None:
+        """Return the lock, door, window and light status, or None if left out."""
         endpoint_result = await self.rest_api.get_vehicle_status(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_air_conditioning(self, vin: str) -> AirConditioning | None:
-        """Get the actual vehicle status and return the parsed Pydantic model."""
+        """Return the vehicle's air conditioning state, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_air_conditioning(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_parking_positions(self, vin: str) -> ParkingPosition | None:
-        """Get the actual vehicle status and return the parsed Pydantic model."""
+        """Return the vehicle's parking position, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_parking_positions(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_auxiliary_heating(self, vin: str) -> AuxiliaryHeating | None:
-        """Get the actual vehicle status and return the parsed Pydantic model."""
+        """Return the vehicle's auxiliary heating state, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_auxiliary_heating(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_odometer(self, vin: str) -> Odometer | None:
-        """Get the actual vehicle status and return the parsed Pydantic model."""
+        """Return the vehicle's odometer reading, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_odometer(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_charging(self, vin: str) -> Charging | None:
-        """Get the actual vehicle status and return the parsed Pydantic model."""
+        """Return the vehicle's charging state and settings, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_charging(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_active_ventilation(self, vin: str) -> ActiveVentilation | None:
-        """Get the actual active ventilation and return the parsed Pydantic model."""
+        """Return the vehicle's active ventilation state, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_active_ventilation(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_fuel_status(self, vin: str) -> FuelStatus | None:
-        """Get the actual fuel status and return the parsed Pydantic model."""
+        """Return the vehicle's fuel and battery levels and driving range, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_fuel_status(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
 
     async def get_charging_profiles(self, vin: str) -> ChargingProfiles | None:
-        """Get the actual charging profiles and return the parsed Pydantic model."""
+        """Return the vehicle's charging profiles, or None if the response leaves it out."""
         endpoint_result = await self.rest_api.get_charging_profiles(vin)
         self.last_headers = endpoint_result.headers
         return endpoint_result.result
@@ -150,7 +172,7 @@ class OpenAPIClient:
         )
 
     async def stop_air_conditioning(self, vin: str) -> CommandEndpointResult:
-        """Stops the air_conditioning of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
+        """Stops the air conditioning of the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.stop_air_conditioning(vin))
 
     async def start_auxiliary_heating(
@@ -186,15 +208,15 @@ class OpenAPIClient:
         )
 
     async def stop_auxiliary_heating(self, vin: str) -> CommandEndpointResult:
-        """Stops the auxiliary_heating of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
+        """Stops the auxiliary heating of the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.stop_auxiliary_heating(vin))
 
     async def start_active_ventilation(self, vin: str) -> CommandEndpointResult:
-        """Starts the active_ventilation for the vehicle with the given VIN."""
+        """Starts the active ventilation for the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.start_active_ventilation(vin))
 
     async def stop_active_ventilation(self, vin: str) -> CommandEndpointResult:
-        """Stops the active_ventilation of the vehicle and return None if it was succesfull else catch an exception in HomeAssistant"""
+        """Stops the active ventilation of the vehicle with the given VIN."""
         return await self._send_command(self.rest_api.stop_active_ventilation(vin))
 
     async def start_charging(self, vin: str) -> CommandEndpointResult:
@@ -220,7 +242,8 @@ class OpenAPIClient:
 
         Only for vehicles that list ``maxChargingCurrentAmpere`` in the
         ``vehicleDependentParameters`` of their ``setChargingCurrent`` operation;
-        the others take ``set_charging_current_reduced()``.
+        the others take ``set_charging_current_reduced()``. Raises ``ValueError``
+        for any other value, before sending the request.
         """
         if ampere not in CHARGING_CURRENTS_AMPERE:
             raise ValueError(
@@ -251,7 +274,8 @@ class OpenAPIClient:
         """Sets the charge mode for the vehicle with the given VIN.
 
         The modes a vehicle offers are reported in
-        ``Charging.settings.available_charge_modes``.
+        ``Charging.settings.available_charge_modes``. Raises ``ValueError`` for
+        ``ChargeMode.UNKNOWN``, before sending the request.
         """
         if mode is ChargeMode.UNKNOWN:
             raise ValueError(f"Unknown charge mode: {mode}")
