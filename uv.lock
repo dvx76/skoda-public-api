@@ -1299,12 +1299,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiohttp", specifier = ">=3.9.0" },
+    { name = "aiohttp", specifier = ">=3.13.0" },
     { name = "asyncclick", marker = "extra == 'cli'", specifier = "~=8.1" },
     { name = "coloredlogs", marker = "extra == 'cli'", specifier = "~=15.0" },
-    { name = "pydantic", specifier = ">=2.5.0" },
+    { name = "pydantic", specifier = ">=2.12.0" },
     { name = "pygments", marker = "extra == 'cli'", specifier = "~=2.18" },
-    { name = "pyyaml", marker = "extra == 'cli'", specifier = "~=6.0" },
+    { name = "pyyaml", marker = "extra == 'cli'", specifier = ">=6.0.3,<7" },
 ]
 provides-extras = ["cli"]
 
